@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Ghost Bus Detector</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+</head>
+<body>
+  <h2>🚌 Ghost Bus Detector</h2>
+  <div id="map"></div>
+
+  <script>
+    var map = L.map('map').setView([12.914, 74.856], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    var busMarkers = {};
+
+    async function fetchBuses() {
+      const response = await fetch('/get_buses');
+      const buses = await response.json();
+
+      buses.forEach(bus => {
+        let color = bus.ghost ? 'red' : 'green';
+
+        // Remove old marker if exists
+        if (busMarkers[bus.id]) {
+          map.removeLayer(busMarkers[bus.id]);
+        }
+
+        // Add new marker
+        busMarkers[bus.id] = L.circleMarker([bus.lat, bus.lon], {
+          color: color,
+          radius: 10,
+          fillColor: color,
+          fillOpacity: 0.9
+        }).addTo(map)
+        .bindPopup("Bus ID: " + bus.id + "<br>Ghost: " + bus.ghost);
+      });
+    }
+
+    fetchBuses();
+    setInterval(fetchBuses, 5000); // refresh every 5 sec
+  </script>
+</body>
+</html>
